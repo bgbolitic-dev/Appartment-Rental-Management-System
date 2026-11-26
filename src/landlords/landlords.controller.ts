@@ -29,6 +29,14 @@ export class LandlordsController {
     return this.LandlordsService.getStats(landlord.landlord_id);
   }
 
+    // CHANGED: NEW - rent collected per month, for the Overview chart
+  @UseGuards(JwtAuthGuard)
+  @Get('me/income')
+  async getMyIncome(@Request() req: any) {
+    const landlord = await this.LandlordsService.findByUserId(req.user.userId);
+    return this.LandlordsService.getIncome(landlord.landlord_id);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   async getOne(@Param('id') id: string) {

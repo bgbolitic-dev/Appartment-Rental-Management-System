@@ -33,8 +33,8 @@ async findById(request_id: number) {
   return rows[0];
 }
 
-// CHANGED: getAll now JOINs units, properties and tenants, and can filter by tenant
-async getAll(tenant_id?: number) {
+// CHANGED: getAll can now also filter by landlord, and shows the newest requests first
+async getAll(tenant_id?: number, landlord_id?: number) {
   let sql = `
     SELECT mr.*, u.unit_number, p.property_name,
            t.first_name AS tenant_first_name, t.last_name AS tenant_last_name
@@ -42,11 +42,18 @@ async getAll(tenant_id?: number) {
     JOIN units u ON mr.unit_id = u.unit_id
     JOIN properties p ON u.property_id = p.property_id
     JOIN tenants t ON mr.tenant_id = t.tenant_id`;
+  const conditions: string[] = [];
   const values: any[] = [];
   if (tenant_id !== undefined) {
-    sql += ' WHERE mr.tenant_id = ?';
+    conditions.push('mr.tenant_id = ?');
     values.push(tenant_id);
   }
+  if (landlord_id !== undefined) {
+    conditions.push('p.landlord_id = ?');
+    values.push(landlord_id);
+  }
+  if (conditions.length > 0) sql += ' WHERE ' + conditions.join(' AND ');
+  sql += ' ORDER BY mr.request_date DESC, mr.request_id DESC';
   const [rows] = await this.pool().execute<RowDataPacket[]>(sql, values);
   return rows;
 }

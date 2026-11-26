@@ -59,6 +59,8 @@ export class LandlordsService {
       [landlord_id],
     );
 
+    
+
     // 2. active leases
     const [leaseRows] = await this.pool().execute<RowDataPacket[]>(
       `SELECT COUNT(*) AS active_leases
@@ -102,6 +104,23 @@ export class LandlordsService {
       rent_collected: Number(rentRows[0].rent_collected),
       open_requests: Number(requestRows[0].open_requests),
     };
+  }
+
+    // CHANGED: NEW - rent collected per month for the last 6 months (only months that have payments)
+  async getIncome(landlord_id: number) {
+    const [rows] = await this.pool().execute<RowDataPacket[]>(
+      `SELECT DATE_FORMAT(rp.payment_date, '%Y-%m') AS ym, SUM(rp.amount_paid) AS total
+       FROM rent_payments rp
+       JOIN leases l ON rp.lease_id = l.lease_id
+       JOIN units u ON l.unit_id = u.unit_id
+       JOIN properties p ON u.property_id = p.property_id
+       WHERE p.landlord_id = ? AND rp.payment_status = 'Paid'
+         AND rp.payment_date >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 5 MONTH)
+       GROUP BY ym
+       ORDER BY ym`,
+      [landlord_id],
+    );
+    return rows.map((r) => ({ month: r.ym as string, total: Number(r.total) }));
   }
 
   async updateLandlord(landlord_id: number, partial: { first_name?: string; last_name?: string; email?: string; phone?: string; id?: number }) {

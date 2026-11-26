@@ -11,9 +11,12 @@ export class Maintenance_RequestsController {
 
 @UseGuards(JwtAuthGuard)
 @Get()
-// CHANGED: reads an optional ?tenant_id= from the URL
-async getAll(@Query('tenant_id') tenant_id?: string) {
-  return this.maintenance_requestsService.getAll(tenant_id ? +tenant_id : undefined);
+// CHANGED: also reads an optional ?landlord_id=
+async getAll(@Query('tenant_id') tenant_id?: string, @Query('landlord_id') landlord_id?: string) {
+  return this.maintenance_requestsService.getAll(
+    tenant_id ? +tenant_id : undefined,
+    landlord_id ? +landlord_id : undefined,
+  );
 }
 
 @UseGuards(JwtAuthGuard)
