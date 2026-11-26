@@ -9,12 +9,14 @@ export class TenantsService {
 
   private pool = () => this.db.getPool();
 
-  async createTenants(first_name: string, last_name: string, email: string, phone: string, emergency_contact: string) {
+   // CHANGED: new 6th parameter "id" = the user account this tenant belongs to
+  async createTenants(first_name: string, last_name: string, email: string, phone: string, emergency_contact: string, id: number) {
     const [result] = await this.pool().execute<OkPacket>(
-      'INSERT INTO tenants (first_name, last_name, email, phone, emergency_contact) VALUES (?, ?, ?, ?, ?)',
-      [first_name, last_name, email, phone, emergency_contact],
+      // CHANGED: id added to the columns and values
+      'INSERT INTO tenants (first_name, last_name, email, phone, emergency_contact, id) VALUES (?, ?, ?, ?, ?, ?)',
+      [first_name, last_name, email, phone, emergency_contact, id],
     );
-    return { tenant_id: result.insertId, first_name, last_name, email, phone, emergency_contact};
+    return { tenant_id: result.insertId, first_name, last_name, email, phone, emergency_contact, id };
   }
 
 //   async findByUsername(username: string) {
@@ -32,6 +34,18 @@ export class TenantsService {
     );
     if (rows.length === 0) {
       throw new NotFoundException('Tenant not found');
+    }
+    return rows[0];
+  }
+
+    // CHANGED: NEW - finds the tenant profile that belongs to a logged-in user
+  async findByUserId(id: number) {
+    const [rows] = await this.pool().execute<RowDataPacket[]>(
+      'SELECT * FROM tenants WHERE id = ?',
+      [id],
+    );
+    if (rows.length === 0) {
+      throw new NotFoundException('Tenant profile not found');
     }
     return rows[0];
   }

@@ -13,6 +13,13 @@ export class TenantsController {
     return this.tenantsService.getAll();
   }
 
+    // CHANGED: NEW - returns the tenant profile of whoever is logged in
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMe(@Request() req: any) {
+    return this.tenantsService.findByUserId(req.user.userId);
+  }
+
   // Get single tenant by id (protected)
   @UseGuards(JwtAuthGuard)
   @Get(':id')
@@ -21,9 +28,11 @@ export class TenantsController {
   }
 
   // Create user (open - for demo)
+    // Create user (open - for demo)
   @Post()
-  async create(@Body() body: { first_name: string; last_name: string; email: string; phone: string; emergency_contact: string }) {
-    return this.tenantsService.createTenants(body.first_name, body.last_name, body.email, body.phone, body.emergency_contact);
+  // CHANGED: body now also has id (the user account id)
+  async create(@Body() body: { first_name: string; last_name: string; email: string; phone: string; emergency_contact: string; id: number }) {
+    return this.tenantsService.createTenants(body.first_name, body.last_name, body.email, body.phone, body.emergency_contact, body.id);
   }
 
 // Update tenant (protected)

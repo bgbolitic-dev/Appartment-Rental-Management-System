@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
+// CHANGED: added Query
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request, Query } from '@nestjs/common';
 import { Maintenance_RequestsService } from './maintenance_requests.services';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -10,8 +11,9 @@ export class Maintenance_RequestsController {
 
 @UseGuards(JwtAuthGuard)
 @Get()
-async getAll() {
-  return this.maintenance_requestsService.getAll();
+// CHANGED: reads an optional ?tenant_id= from the URL
+async getAll(@Query('tenant_id') tenant_id?: string) {
+  return this.maintenance_requestsService.getAll(tenant_id ? +tenant_id : undefined);
 }
 
 @UseGuards(JwtAuthGuard)
@@ -20,6 +22,7 @@ async getOne(@Param('id') id: string) {
   return this.maintenance_requestsService.findById(+id);
 }
 
+@UseGuards(JwtAuthGuard)
 @Post()
 async create(@Body() body: { unit_id: number; tenant_id: number; request_date: string; descriptionx: string; priority?: string; statusx?: string }) {
   return this.maintenance_requestsService.createMaintenanceRequest(body.unit_id, body.tenant_id, body.request_date, body.descriptionx, body.priority, body.statusx);

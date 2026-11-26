@@ -35,10 +35,22 @@ async findById(payment_id: number) {
 }
 
 
-async getAll() {
-  const [rows] = await this.pool().execute<RowDataPacket[]>(
-    'SELECT * FROM rent_payments',
-  );
+// CHANGED: getAll now JOINs leases, units, properties and tenants, and can filter by tenant
+async getAll(tenant_id?: number) {
+  let sql = `
+    SELECT rp.*, u.unit_number, p.property_name,
+           t.first_name AS tenant_first_name, t.last_name AS tenant_last_name
+    FROM rent_payments rp
+    JOIN leases l ON rp.lease_id = l.lease_id
+    JOIN units u ON l.unit_id = u.unit_id
+    JOIN properties p ON u.property_id = p.property_id
+    JOIN tenants t ON rp.tenant_id = t.tenant_id`;
+  const values: any[] = [];
+  if (tenant_id !== undefined) {
+    sql += ' WHERE rp.tenant_id = ?';
+    values.push(tenant_id);
+  }
+  const [rows] = await this.pool().execute<RowDataPacket[]>(sql, values);
   return rows;
 }
 

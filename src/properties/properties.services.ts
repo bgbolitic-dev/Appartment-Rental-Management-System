@@ -33,10 +33,15 @@ export class PropertiesService {
    //   return rows[0];
    // }
 
-  async getAll() {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT * FROM properties',
-    );
+    // CHANGED: getAll can now filter by landlord
+  async getAll(landlord_id?: number) {
+    let sql = 'SELECT * FROM properties';
+    const values: any[] = [];
+    if (landlord_id !== undefined) {
+      sql += ' WHERE landlord_id = ?';
+      values.push(landlord_id);
+    }
+    const [rows] = await this.pool().execute<RowDataPacket[]>(sql, values);
     return rows;
   }
 

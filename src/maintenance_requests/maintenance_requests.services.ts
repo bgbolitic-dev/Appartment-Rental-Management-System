@@ -33,11 +33,21 @@ async findById(request_id: number) {
   return rows[0];
 }
 
-
-async getAll() {
-  const [rows] = await this.pool().execute<RowDataPacket[]>(
-    'SELECT * FROM maintenance_requests',
-  );
+// CHANGED: getAll now JOINs units, properties and tenants, and can filter by tenant
+async getAll(tenant_id?: number) {
+  let sql = `
+    SELECT mr.*, u.unit_number, p.property_name,
+           t.first_name AS tenant_first_name, t.last_name AS tenant_last_name
+    FROM maintenance_requests mr
+    JOIN units u ON mr.unit_id = u.unit_id
+    JOIN properties p ON u.property_id = p.property_id
+    JOIN tenants t ON mr.tenant_id = t.tenant_id`;
+  const values: any[] = [];
+  if (tenant_id !== undefined) {
+    sql += ' WHERE mr.tenant_id = ?';
+    values.push(tenant_id);
+  }
+  const [rows] = await this.pool().execute<RowDataPacket[]>(sql, values);
   return rows;
 }
 

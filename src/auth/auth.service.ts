@@ -29,7 +29,8 @@ export class AuthService {
 
     await this.usersService.setRefreshToken(user.id, refreshToken);
 
-    return { accessToken, refreshToken };
+        // CHANGED: also send role and userId so the frontend can redirect (landlord -> /dashboard, tenant -> /tenant)
+    return { accessToken, refreshToken, role: user.role, userId: user.id };
   }
 
   async logout(userId: number) {

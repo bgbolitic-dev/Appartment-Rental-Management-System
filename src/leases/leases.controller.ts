@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
+// CHANGED: added Query
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request, Query } from '@nestjs/common';
 import { LeasesService } from './leases.services';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -10,8 +11,9 @@ export class leasesController {
 
 @UseGuards(JwtAuthGuard)
 @Get()
-async getAll() {
-  return this.leasesService.getAll();
+// CHANGED: reads an optional ?tenant_id= from the URL
+async getAll(@Query('tenant_id') tenant_id?: string) {
+  return this.leasesService.getAll(tenant_id ? +tenant_id : undefined);
 }
 
 @UseGuards(JwtAuthGuard)
@@ -20,6 +22,7 @@ async getOne(@Param('id') id: string) {
   return this.leasesService.findById(+id);
 }
 
+@UseGuards(JwtAuthGuard)
 @Post()
 async create(@Body() body: { unit_id: number; tenant_id: number; start_date: string; end_date: string; monthly_rent: number; security_deposit: number; statusx?: string }) {
   return this.leasesService.createLease(body.unit_id, body.tenant_id, body.start_date, body.end_date, body.monthly_rent, body.security_deposit, body.statusx);

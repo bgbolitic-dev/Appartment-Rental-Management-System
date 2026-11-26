@@ -1,5 +1,6 @@
 
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
+// CHANGED: added Request
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
 import { LandlordsService } from './landlords.services';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -11,6 +12,21 @@ export class LandlordsController {
   @Get()
   async getAll() {
     return this.LandlordsService.getAll();
+  }
+
+    // CHANGED: NEW - returns the landlord profile of whoever is logged in
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMe(@Request() req: any) {
+    return this.LandlordsService.findByUserId(req.user.userId);
+  }
+
+    // CHANGED: NEW - dashboard numbers for the logged-in landlord
+  @UseGuards(JwtAuthGuard)
+  @Get('me/stats')
+  async getMyStats(@Request() req: any) {
+    const landlord = await this.LandlordsService.findByUserId(req.user.userId);
+    return this.LandlordsService.getStats(landlord.landlord_id);
   }
 
   @UseGuards(JwtAuthGuard)

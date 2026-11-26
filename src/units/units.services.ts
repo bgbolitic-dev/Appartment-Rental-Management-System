@@ -33,10 +33,21 @@ export class UnitsService {
     return rows[0];
   }
 
-  async getAll() {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT * FROM units',
-    );
+    // CHANGED: getAll now JOINs properties and the active lease/tenant, and can filter by landlord
+  async getAll(landlord_id?: number) {
+    let sql = `
+      SELECT u.*, p.property_name, p.landlord_id,
+             t.first_name AS tenant_first_name, t.last_name AS tenant_last_name
+      FROM units u
+      JOIN properties p ON u.property_id = p.property_id
+      LEFT JOIN leases l ON l.unit_id = u.unit_id AND l.statusx = 'Active'
+      LEFT JOIN tenants t ON l.tenant_id = t.tenant_id`;
+    const values: any[] = [];
+    if (landlord_id !== undefined) {
+      sql += ' WHERE p.landlord_id = ?';
+      values.push(landlord_id);
+    }
+    const [rows] = await this.pool().execute<RowDataPacket[]>(sql, values);
     return rows;
   }
 

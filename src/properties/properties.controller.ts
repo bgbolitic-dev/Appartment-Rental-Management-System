@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
+// CHANGED: added Query
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request, Query } from '@nestjs/common';
 import { PropertiesService } from './properties.services';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -7,10 +8,12 @@ export class PropertiesController {
   constructor(private propertiesService: PropertiesService) {}
 
   // Get all properties (protected)
+    // Get all properties (protected)
   @UseGuards(JwtAuthGuard)
   @Get()
-  async getAll() {
-    return this.propertiesService.getAll();
+  // CHANGED: reads an optional ?landlord_id= from the URL
+  async getAll(@Query('landlord_id') landlord_id?: string) {
+    return this.propertiesService.getAll(landlord_id ? +landlord_id : undefined);
   }
 
   // Get single property by property_id (protected)
@@ -20,7 +23,10 @@ export class PropertiesController {
     return this.propertiesService.findById(+property_id);
   }
 
+  
+
   // Create property (open - for demo)
+  @UseGuards(JwtAuthGuard)
   @Post()
   async create(@Body() body: { property_name: string; address: string; city: string; zip_code: string; landlord_id: number }) {
     return this.propertiesService.createProperties(body.property_name, body.address, body.city, body.zip_code, body.landlord_id);

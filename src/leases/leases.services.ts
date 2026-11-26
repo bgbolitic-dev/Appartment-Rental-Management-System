@@ -14,6 +14,8 @@ export class LeasesService {
     'INSERT INTO leases (unit_id, tenant_id, start_date, end_date, monthly_rent, security_deposit, statusx) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [unit_id, tenant_id, start_date, end_date, monthly_rent, security_deposit, statusx],
   );
+    // CHANGED: the unit is now marked Occupied once a lease is created for it
+  await this.pool().execute('UPDATE units SET statusx = ? WHERE unit_id = ?', ['Occupied', unit_id]);
   return { lease_id: result.insertId, unit_id, tenant_id, start_date, end_date, monthly_rent, security_deposit, statusx };
 }
 
@@ -34,10 +36,21 @@ async findById(lease_id: number) {
 }
 
 
-  async getAll() {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT * FROM leases',
-    );
+    // CHANGED: getAll now JOINs units, properties and tenants, and can filter by tenant
+  async getAll(tenant_id?: number) {
+    let sql = `
+      SELECT l.*, u.unit_number, p.property_name, p.address,
+             t.first_name AS tenant_first_name, t.last_name AS tenant_last_name
+      FROM leases l
+      JOIN units u ON l.unit_id = u.unit_id
+      JOIN properties p ON u.property_id = p.property_id
+      JOIN tenants t ON l.tenant_id = t.tenant_id`;
+    const values: any[] = [];
+    if (tenant_id !== undefined) {
+      sql += ' WHERE l.tenant_id = ?';
+      values.push(tenant_id);
+    }
+    const [rows] = await this.pool().execute<RowDataPacket[]>(sql, values);
     return rows;
   }
 

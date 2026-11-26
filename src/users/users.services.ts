@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+// CHANGED: added ConflictException
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { RowDataPacket, OkPacket } from 'mysql2';
 import * as bcrypt from 'bcryptjs';
@@ -9,13 +10,22 @@ export class UsersService {
 
   private pool = () => this.db.getPool();
 
-  async createUser(username: string, password: string, role = 'user') {
+    async createUser(username: string, password: string, role = 'user') {
     const hashed = await bcrypt.hash(password, 10);
-    const [result] = await this.pool().execute<OkPacket>(
-      'INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
-      [username, hashed, role],
-    );
-    return { id: result.insertId, username, role };
+    // CHANGED: wrapped the insert in try/catch to catch duplicate usernames
+    try {
+      const [result] = await this.pool().execute<OkPacket>(
+        'INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
+        [username, hashed, role],
+      );
+      return { id: result.insertId, username, role };
+    } catch (err: any) {
+      // CHANGED: MySQL's duplicate-key error becomes a clear message (HTTP 409)
+      if (err.code === 'ER_DUP_ENTRY') {
+        throw new ConflictException('Username already taken');
+      }
+      throw err;
+    }
   }
 
   async findByUsername(username: string) {
