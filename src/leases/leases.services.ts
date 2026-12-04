@@ -36,10 +36,10 @@ async findById(lease_id: number) {
 }
 
 
-    // CHANGED: getAll now JOINs units, properties and tenants, and can filter by tenant
+   // CHANGED: the lease list now also carries the property's id and photo
   async getAll(tenant_id?: number) {
     let sql = `
-      SELECT l.*, u.unit_number, p.property_name, p.address,
+      SELECT l.*, u.unit_number, p.property_id, p.property_name, p.address, p.image_url,
              t.first_name AS tenant_first_name, t.last_name AS tenant_last_name
       FROM leases l
       JOIN units u ON l.unit_id = u.unit_id

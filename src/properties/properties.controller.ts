@@ -28,8 +28,9 @@ export class PropertiesController {
   // Create property (open - for demo)
   @UseGuards(JwtAuthGuard)
   @Post()
-  async create(@Body() body: { property_name: string; address: string; city: string; zip_code: string; landlord_id: number }) {
-    return this.propertiesService.createProperties(body.property_name, body.address, body.city, body.zip_code, body.landlord_id);
+  // CHANGED: the body can now carry an optional image_url
+  async create(@Body() body: { property_name: string; address: string; city: string; zip_code: string; landlord_id: number; image_url?: string }) {
+    return this.propertiesService.createProperties(body.property_name, body.address, body.city, body.zip_code, body.landlord_id, body.image_url);
   }
 
   // Update property (protected)
